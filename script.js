@@ -1,6 +1,9 @@
 
 $('#inicio').click(function () {
     iniciar();
+    // arranca la musica DENTRO del gesto del clic (evita el bloqueo de autoplay)
+    musicapelea.currentTime = 0;
+    musicapelea.play().catch(err => console.log('audio bloqueado:', err));
     setTimeout(() => {
         juego();
     }, 1000)
@@ -64,6 +67,7 @@ function iniciar() {
     rasengan = document.getElementById('rasengan');
     powerup = document.getElementById('powerup');
     opening = document.getElementById('opening');
+    musicapelea = document.getElementById('musicapelea');
     victoria = document.getElementById('victoria');
     triste = document.getElementById('triste');
     golpe = document.getElementById('golpe');
@@ -74,7 +78,7 @@ function iniciar() {
 
 function pos_gallos(i) {
 
-    n = Math.round(Math.random() * (9 - 0) + 0); //entre 0 y 9
+    n = Math.round(Math.random() * (10 - 0) + 0); //entre 0 y 10
     gallos['gallo' + i].posicion = posicion[n].pos;
     gallos['gallo' + i].estado = posicion[n].estado;
     gallos['gallo' + i].danio = posicion[n].danio;
@@ -129,14 +133,14 @@ function ataque(i) {
 
 function pow() {
 
-    if (gallos['gallo1'].estado == 'ataca' && gallos['gallo2'].estado == 'defiende' || gallos['gallo2'].estado == 'esquiva' || gallos['gallo2'].estado == 'esconde') {
+    if (gallos['gallo1'].estado == 'ataca' && (gallos['gallo2'].estado == 'defiende' || gallos['gallo2'].estado == 'esquiva' || gallos['gallo2'].estado == 'esconde')) {
 
         $('#pow').css('display', 'none');
         $('#pow2').css('display', 'block');
 
     }
 
-    if (gallos['gallo2'].estado == 'ataca' && gallos['gallo1'].estado == 'defiende' || gallos['gallo1'].estado == 'esquiva' || gallos['gallo1'].estado == 'esconde') {
+    if (gallos['gallo2'].estado == 'ataca' && (gallos['gallo1'].estado == 'defiende' || gallos['gallo1'].estado == 'esquiva' || gallos['gallo1'].estado == 'esconde')) {
 
         $('#pow').css('display', 'none');
         $('#pow1').css('display', 'block');
@@ -150,6 +154,22 @@ function pow() {
     }
 
 
+}
+
+function efecto_impacto(fuerte) {
+    const flash = document.getElementById('flash');
+    const row = document.querySelector('.row');
+    if (flash) {
+        flash.style.animation = 'none';
+        void flash.offsetWidth; // reinicia la animacion
+        flash.style.animation = (fuerte ? 'flash-fuerte' : 'flash') + ' 400ms ease-out';
+    }
+    if (row) {
+        row.classList.remove('sacudir', 'sacudir-fuerte');
+        void row.offsetWidth;
+        row.classList.add(fuerte ? 'sacudir-fuerte' : 'sacudir');
+        setTimeout(() => row.classList.remove('sacudir', 'sacudir-fuerte'), 450);
+    }
 }
 
 function reducir_vida(i) {
@@ -183,6 +203,8 @@ function reducir_vida(i) {
 
             $('#num-vida' + i).css('display', 'block');
             $('#num-vida' + i).html(-d);
+
+            efecto_impacto(true); // fatality
         }
     }
 
@@ -198,6 +220,7 @@ function reducir_vida(i) {
         $('#num-vida' + i).html(-d);
 
         golpe.play();
+        efecto_impacto(d >= 25);
     }
 }
 
@@ -216,13 +239,22 @@ function barra_vida(i) {
     $('#p-vida' + i).html(gallos['gallo' + i].vida + ' %');
 
     if (gallos['gallo' + i].vida <= 80) {
-        $('#v' + i).css('background', '#B8EA00');
+        $('#v' + i).css({
+            background: 'linear-gradient(to bottom, #d9ff5a 0%, #9ed400 100%)',
+            'box-shadow': '0 0 10px rgba(212, 255, 20, 0.7)'
+        });
     }
     if (gallos['gallo' + i].vida <= 60) {
-        $('#v' + i).css('background', '#F89816');
+        $('#v' + i).css({
+            background: 'linear-gradient(to bottom, #ffc15a 0%, #f08000 100%)',
+            'box-shadow': '0 0 10px rgba(248, 152, 22, 0.7)'
+        });
     }
     if (gallos['gallo' + i].vida <= 20) {
-        $('#v' + i).css('background', '#EE0000');
+        $('#v' + i).css({
+            background: 'linear-gradient(to bottom, #ff5a5a 0%, #d40000 100%)',
+            'box-shadow': '0 0 12px rgba(238, 0, 0, 0.8)'
+        });
     }
 }
 
@@ -261,8 +293,8 @@ function encontrar_ganador() {
     if (ganador != ``) {
         console.log(`El gandor es: ${ganador}`);
 
-        opening.pause();
-        opening.currentTime = 0;
+        musicapelea.pause();
+        musicapelea.currentTime = 0;
     }
 }
 
@@ -271,9 +303,10 @@ function mostrar_ganador() {
         if (gallos[`gallo1`].vida <= 0) {
 
             $('#vi2').css('display', 'block')
-            $('#gallo1').css('display', 'none')
+            $('#gallo1').css({ animation: 'none' }).attr('src', './img/goku_hit.png');
 
             setTimeout(() => {
+                $('#gallo1').css('display', 'none');
                 $('#muerte1').css('display', 'block')
             }, 1000);
 
@@ -289,9 +322,10 @@ function mostrar_ganador() {
         if (gallos[`gallo2`].vida <= 0) {
 
             $('#vi1').css('display', 'block');
-            $('#gallo2').css('display', 'none');
+            $('#gallo2').css({ animation: 'none' }).attr('src', './img/vegeta_hit.png');
 
             setTimeout(() => {
+                $('#gallo2').css('display', 'none');
                 $('#muerte2').css('display', 'block');
             }, 1000);
 
@@ -310,13 +344,15 @@ function mostrar_ganador() {
             $('#vi2').css('display', 'none');
             $('#em').css('display', 'block');
 
+            $('#gallo1').css({ animation: 'none' }).attr('src', './img/goku_hit.png');
+            $('#gallo2').css({ animation: 'none' }).attr('src', './img/vegeta_hit.png');
+
             setTimeout(() => {
+                $('#gallo1').css('display', 'none');
+                $('#gallo2').css('display', 'none');
                 $('#muerte1').css('display', 'block')
                 $('#muerte2').css('display', 'block')
             }, 1000);
-
-            $('#gallo1').css('display', 'none');
-            $('#gallo2').css('display', 'none');
 
             $('#a1').css('display', 'block');
             $('#a2').css('display', 'block');
@@ -342,8 +378,8 @@ function mostrar_ganador() {
 }
 
 function aparecer() {
-    $('#gallo1').css('display', 'block');
-    $('#gallo2').css('display', 'block');
+    $('#gallo1').css({ display: 'block', animation: 'none' }).attr('src', './img/goku_idle.png');
+    $('#gallo2').css({ display: 'block', animation: 'none' }).attr('src', './img/vegeta_idle.png');
 }
 
 function animar_ataque(i) {
@@ -382,7 +418,7 @@ function juego() {
     quitar();
     aparecer();
 
-    opening.play();
+    musicapelea.play();
 
     console.log(`GALLO 1: ${gallos[`gallo1`].vida}% - GALLO 2: ${gallos[`gallo2`].vida}%`);
 
